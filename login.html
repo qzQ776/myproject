@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 校园书享</title>
+    <link rel="stylesheet" href="styles-advanced.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* 登录页面特有样式 */
+        .login-page {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 1000px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            display: flex;
+            min-height: 700px;
+            backdrop-filter: blur(10px);
+        }
+
+        .auth-info {
+            flex: 1;
+            background: linear-gradient(135deg, #4a6bdf 0%, #8e54e9 100%);
+            padding: 40px;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-info::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="M40,-40C60,-20 80,0 80,20C80,40 60,60 40,80C20,100 0,120 -20,120C-40,120 -60,100 -80,80C-100,60 -120,40 -120,20C-120,0 -100,-20 -80,-40C-60,-60 -40,-80 -20,-80C0,-80 20,-60 40,-40Z" fill="rgba(255,255,255,0.1)"/></svg>') no-repeat center;
+            background-size: 500px 500px;
+            opacity: 0.3;
+            z-index: 0;
+        }
+
+        .auth-info-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .auth-info h1 {
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            line-height: 1.2;
+        }
+
+        .auth-info p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+
+        .auth-features {
+            margin-top: 40px;
+        }
+
+        .auth-feature {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+            font-size: 16px;
+        }
+
+        .auth-feature-icon {
+            width: 24px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 14px;
+        }
+
+        .auth-form-container {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-header h2 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .auth-header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            background: #f5f7fa;
+            border-radius: 12px;
+            padding: 4px;
+        }
+
+        .auth-tab-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .auth-tab-btn.active {
+            background: white;
+            color: #4a6bdf;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #e1e4e8;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #f8fafc;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4a6bdf;
+            box-shadow: 0 0 0 3px rgba(74, 107, 223, 0.1);
+            background: white;
+        }
+
+        .form-actions {
+            margin-top: 24px;
+        }
+
+        .btn-auth {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #4a6bdf 0%, #8e54e9 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 107, 223, 0.3);
+        }
+
+        .btn-auth:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 107, 223, 0.4);
+        }
+
+        .btn-auth:active {
+            transform: translateY(0);
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .form-footer a {
+            color: #4a6bdf;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .form-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .message-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            max-width: 400px;
+        }
+
+        .message {
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-weight: 500;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease forwards;
+        }
+
+        .message.success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .message.error {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .message.info {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .divider {
+            margin: 24px 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #e1e4e8;
+        }
+
+        .divider span {
+            background: white;
+            padding: 0 15px;
+            color: #666;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .social-login {
+            margin-top: 24px;
+        }
+
+        .social-btn {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #e1e4e8;
+            background: white;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .social-btn:hover {
+            background: #f8fafc;
+            border-color: #d1d5db;
+        }
+
+        @media (max-width: 768px) {
+            .auth-container {
+                flex-direction: column;
+                max-width: 500px;
+                min-height: auto;
+            }
+
+            .auth-info {
+                padding: 30px;
+            }
+
+            .auth-info h1 {
+                font-size: 32px;
+            }
+
+            .auth-form-container {
+                padding: 30px;
+            }
+        }
+    </style>
+</head>
+<body class="login-page">
+    <div class="auth-container">
+        <div class="auth-info">
+            <div class="auth-info-content">
+                <h1>校园书享</h1>
+                <p>让闲置书籍重新焕发价值，让知识在校园里自由流动</p>
+                
+                <div class="auth-features">
+                    <div class="auth-feature">
+                        <div class="auth-feature-icon">📚</div>
+                        <span>免费共享教材、课外书、考研资料</span>
+                    </div>
+                    <div class="auth-feature">
+                        <div class="auth-feature-icon">📍</div>
+                        <span>就近借阅，便捷高效</span>
+                    </div>
+                    <div class="auth-feature">
+                        <div class="auth-feature-icon">🤝</div>
+                        <span>诚信流转，建立校园信任社区</span>
+                    </div>
+                    <div class="auth-feature">
+                        <div class="auth-feature-icon">🔄</div>
+                        <span>资源循环利用，绿色环保</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="auth-form-container">
+            <div class="auth-header">
+                <h2>加入校园书享</h2>
+                <p>开启你的校园书籍共享之旅</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab-btn active" id="login-tab">登录</button>
+                <button class="auth-tab-btn" id="register-tab">注册</button>
+            </div>
+            
+            <!-- 登录表单 -->
+            <form id="login-form" class="auth-form active">
+                <div class="form-group">
+                    <label for="login-email">邮箱地址</label>
+                    <input type="email" id="login-email" required placeholder="请输入您的邮箱">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">密码</label>
+                    <input type="password" id="login-password" required placeholder="请输入您的密码">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-auth">登录</button>
+                </div>
+                <div class="form-footer">
+                    <a href="#" id="forgot-password">忘记密码?</a>
+                </div>
+            </form>
+            
+            <!-- 注册表单 -->
+            <form id="register-form" class="auth-form">
+                <div class="form-group">
+                    <label for="register-name">姓名</label>
+                    <input type="text" id="register-name" required placeholder="请输入您的姓名">
+                </div>
+                <div class="form-group">
+                    <label for="register-email">邮箱地址</label>
+                    <input type="email" id="register-email" required placeholder="请输入您的邮箱">
+                </div>
+                <div class="form-group">
+                    <label for="register-password">密码</label>
+                    <input type="password" id="register-password" required placeholder="请输入密码（至少6位）">
+                </div>
+                <div class="form-group">
+                    <label for="register-confirm-password">确认密码</label>
+                    <input type="password" id="register-confirm-password" required placeholder="请再次输入密码">
+                </div>
+                <div class="form-group">
+                    <label for="register-campus">校区</label>
+                    <select id="register-campus" required>
+                        <option value="">请选择校区</option>
+                        <option value="main">主校区</option>
+                        <option value="east">东校区</option>
+                        <option value="west">西校区</option>
+                        <option value="south">南校区</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-auth">注册</button>
+                </div>
+            </form>
+            
+            <div class="divider">
+                <span>或使用以下方式</span>
+            </div>
+            
+            <div class="social-login">
+                <button class="social-btn" id="google-login">
+                    <svg width="18" height="18" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    使用 Google 账号登录
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="message-container" class="message-container"></div>
+    
+    <script src="js/config.js"></script>
+    <script src="js/auth-new.js"></script>
+</body>
+</html>

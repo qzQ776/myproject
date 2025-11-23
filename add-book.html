@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发布书籍 - 校园书享</title>
+    <link rel="stylesheet" href="styles-advanced.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-logo">
+                    <h2>📚 校园书享</h2>
+                </div>
+                <ul class="nav-menu">
+                    <li><a href="index.html" class="nav-link">首页</a></li>
+                    <li><a href="book-detail.html" class="nav-link">书籍详情</a></li>
+                    <li><a href="user-center.html" class="nav-link">我的书架</a></li>
+                    <li><a href="login.html" id="login-btn" class="nav-link login-btn">登录</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main class="main">
+        <!-- 页面标题和导航 -->
+        <section class="page-header">
+            <div class="container">
+                <div class="breadcrumb">
+                    <a href="index.html">首页</a> / 
+                    <a href="user-center.html">我的书架</a> / 
+                    <span>发布书籍</span>
+                </div>
+                <h1>发布书籍</h1>
+                <p>分享您的闲置书籍，让知识流动起来</p>
+            </div>
+        </section>
+
+        <!-- 发布表单 -->
+        <section class="add-book-section">
+            <div class="container">
+                <div class="form-container">
+                    <form id="add-book-form">
+                        <!-- 基本信息 -->
+                        <div class="form-section">
+                            <h3>基本信息</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="book-title">书名 *</label>
+                                    <input type="text" id="book-title" required placeholder="请输入书籍全名">
+                                </div>
+                                <div class="form-group">
+                                    <label for="book-author">作者 *</label>
+                                    <input type="text" id="book-author" required placeholder="请输入作者姓名">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="book-isbn">ISBN</label>
+                                    <input type="text" id="book-isbn" placeholder="请输入ISBN（可选）">
+                                    <small class="form-hint">可扫描书籍条形码获取</small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="book-category">分类 *</label>
+                                    <select id="book-category" required>
+                                        <option value="">请选择分类</option>
+                                        <option value="教材">教材</option>
+                                        <option value="课外书">课外书</option>
+                                        <option value="考研资料">考研资料</option>
+                                        <option value="小说">小说</option>
+                                        <option value="专业书籍">专业书籍</option>
+                                        <option value="其他">其他</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="book-description">书籍描述</label>
+                                <textarea id="book-description" rows="4" placeholder="请简要介绍书籍内容、特点或使用心得"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="book-cover">书籍封面</label>
+                                <div class="image-upload">
+                                    <div class="upload-preview" id="cover-preview">
+                                        <div class="upload-placeholder">
+                                            <span>📷</span>
+                                            <p>点击上传书籍封面</p>
+                                        </div>
+                                    </div>
+                                    <input type="file" id="book-cover" accept="image/*" style="display: none;">
+                                    <button type="button" id="upload-cover-btn" class="btn-secondary">选择图片</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 书籍状况 -->
+                        <div class="form-section">
+                            <h3>书籍状况</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="book-condition">新旧程度 *</label>
+                                    <select id="book-condition" required>
+                                        <option value="">请选择状况</option>
+                                        <option value="全新">全新</option>
+                                        <option value="九成新">九成新</option>
+                                        <option value="八成新">八成新</option>
+                                        <option value="七成新">七成新</option>
+                                        <option value="六成新">六成新</option>
+                                        <option value="可用">可用（有笔记）</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="publish-year">出版年份</label>
+                                    <input type="number" id="publish-year" min="1900" max="2023" placeholder="如：2020">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>书籍特点</label>
+                                <div class="checkbox-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" name="features" value="无笔记">
+                                        <span>无笔记</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" name="features" value="无缺页">
+                                        <span>无缺页</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" name="features" value="带光盘">
+                                        <span>附带光盘</span>
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" name="features" value="精装版">
+                                        <span>精装版</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 借阅信息 -->
+                        <div class="form-section">
+                            <h3>借阅信息</h3>
+                            <div class="form-group">
+                                <label for="contact-info">联系方式 *</label>
+                                <input type="text" id="contact-info" required placeholder="微信/QQ/手机号">
+                            </div>
+                            <div class="form-group">
+                                <label for="location">取书地点 *</label>
+                                <input type="text" id="location" required placeholder="如：图书馆、宿舍楼、教学楼等">
+                            </div>
+                            <div class="form-group">
+                                <label for="available-time">可取书时间</label>
+                                <input type="text" id="available-time" placeholder="如：周一至周五 9:00-18:00">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="borrow-type">借阅方式</label>
+                                    <select id="borrow-type">
+                                        <option value="free">免费借阅</option>
+                                        <option value="deposit">需要押金</option>
+                                        <option value="rent">租赁</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" id="deposit-group" style="display: none;">
+                                    <label for="deposit">押金金额（元）</label>
+                                    <input type="number" id="deposit" min="0" step="0.01">
+                                </div>
+                                <div class="form-group" id="rent-group" style="display: none;">
+                                    <label for="rent-fee">租赁费用（元/天）</label>
+                                    <input type="number" id="rent-fee" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 提交按钮 -->
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary btn-large">发布书籍</button>
+                            <button type="button" class="btn-secondary btn-large" id="cancel-add-book">取消</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 发布提示 -->
+                <div class="tips-section">
+                    <h3>发布提示</h3>
+                    <ul>
+                        <li>请确保上传的图片清晰，能够真实反映书籍状况</li>
+                        <li>如实填写书籍的新旧程度和特点，有助于提高借阅成功率</li>
+                        <li>提供准确的联系方式和取书地点，方便借阅者联系您</li>
+                        <li>发布后，您可以在"我的书架"中管理书籍信息</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3>📚 校园书享</h3>
+                <p>让闲置书籍重新焕发价值</p>
+            </div>
+            <div class="footer-section">
+                <h4>关于我们</h4>
+                <p>专注于为在校学生提供便捷的书籍共享服务</p>
+            </div>
+            <div class="footer-section">
+                <h4>联系我们</h4>
+                <p>Email: contact@campusbooks.com</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 消息提示 -->
+    <div id="message-container" class="message-container"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/add-book.js"></script>
+</body>
+</html>

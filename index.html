@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园书享 - 闲置书籍共享平台</title>
+    <link rel="stylesheet" href="styles-advanced.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-logo">
+                    <h2>📚 校园书享</h2>
+                </div>
+                <ul class="nav-menu">
+                    <li><a href="index.html" class="nav-link active">首页</a></li>
+                    <li><a href="book-detail.html" class="nav-link">书籍详情</a></li>
+                    <li><a href="user-center.html" class="nav-link">我的书架</a></li>
+                    <li><a href="login.html" id="login-btn" class="nav-link login-btn">登录</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main class="main">
+        <!-- 搜索和筛选区域 -->
+        <section class="search-section">
+            <div class="search-container">
+                <h1>寻找你的下一本书</h1>
+                <p>在校园内免费共享、就近借阅</p>
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="搜索书名、作者或ISBN...">
+                    <select id="category-filter">
+                        <option value="">全部分类</option>
+                        <option value="教材">教材</option>
+                        <option value="课外书">课外书</option>
+                        <option value="考研资料">考研资料</option>
+                        <option value="小说">小说</option>
+                        <option value="其他">其他</option>
+                    </select>
+                    <button id="search-btn">🔍 搜索</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 统计数据 -->
+        <section class="stats-section">
+            <div class="stats-container">
+                <div class="stat-item">
+                    <div class="stat-number" id="total-books">0</div>
+                    <div class="stat-label">共享书籍</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="active-users">0</div>
+                    <div class="stat-label">活跃用户</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="borrows-count">0</div>
+                    <div class="stat-label">成功借阅</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 最新书籍列表 -->
+        <section class="books-section">
+            <div class="section-header">
+                <h2>最新共享书籍</h2>
+                <a href="add-book.html" class="btn-primary">+ 分享书籍</a>
+            </div>
+            <div class="books-grid" id="books-grid">
+                <!-- 书籍卡片将通过JavaScript动态生成 -->
+            </div>
+            <div class="loading" id="loading" style="display: none;">加载中...</div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3>📚 校园书享</h3>
+                <p>让闲置书籍重新焕发价值</p>
+            </div>
+            <div class="footer-section">
+                <h4>关于我们</h4>
+                <p>专注于为在校学生提供便捷的书籍共享服务</p>
+            </div>
+            <div class="footer-section">
+                <h4>联系我们</h4>
+                <p>Email: contact@campusbooks.com</p>
+            </div>
+        </div>
+    </footer>
+
+
+
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

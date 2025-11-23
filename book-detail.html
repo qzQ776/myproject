@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>书籍详情 - 校园书享</title>
+    <link rel="stylesheet" href="styles-advanced.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-logo">
+                    <h2>📚 校园书享</h2>
+                </div>
+                <ul class="nav-menu">
+                    <li><a href="index.html" class="nav-link">首页</a></li>
+                    <li><a href="book-detail.html" class="nav-link active">书籍详情</a></li>
+                    <li><a href="user-center.html" class="nav-link">我的书架</a></li>
+                    <li><a href="login.html" id="login-btn" class="nav-link login-btn">登录</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main class="main">
+        <!-- 书籍详情区域 -->
+        <section class="book-detail-section">
+            <div class="book-detail-container">
+                <div class="book-navigation">
+                    <a href="index.html">← 返回首页</a>
+                </div>
+                <div id="book-detail-content">
+                    <!-- 书籍详情将通过JavaScript动态生成 -->
+                    <div class="loading">加载中...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 相关推荐 -->
+        <section class="related-books-section">
+            <div class="section-container">
+                <h2>相关推荐</h2>
+                <div class="books-grid" id="related-books-grid">
+                    <!-- 相关书籍将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 借阅申请区域 -->
+        <section class="borrow-request-section">
+            <div class="section-container">
+                <h2>申请借阅</h2>
+                <form id="borrow-form">
+                    <div class="form-group">
+                        <label for="borrower-name">你的姓名 *</label>
+                        <input type="text" id="borrower-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="borrower-contact">联系方式 *</label>
+                        <input type="text" id="borrower-contact" placeholder="微信/QQ/手机号" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="borrow-duration">预计借阅时长 *</label>
+                        <select id="borrow-duration" required>
+                            <option value="">请选择</option>
+                            <option value="1周">1周</option>
+                            <option value="2周">2周</option>
+                            <option value="1个月">1个月</option>
+                            <option value="1学期">1学期</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="borrow-message">留言（可选）</label>
+                        <textarea id="borrow-message" rows="3" placeholder="请说明借阅原因或特殊要求"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">提交申请</button>
+                        <button type="button" class="btn-secondary" id="cancel-borrow">取消</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3>📚 校园书享</h3>
+                <p>让闲置书籍重新焕发价值</p>
+            </div>
+            <div class="footer-section">
+                <h4>关于我们</h4>
+                <p>专注于为在校学生提供便捷的书籍共享服务</p>
+            </div>
+            <div class="footer-section">
+                <h4>联系我们</h4>
+                <p>Email: contact@campusbooks.com</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/config.js"></script>
+    <script src="js/book-detail.js"></script>
+</body>
+</html>

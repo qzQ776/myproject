@@ -1,0 +1,20 @@
+{
+  "name": "campus-book-sharing",
+  "version": "1.0.0",
+  "description": "校园闲置书籍共享/借阅平台",
+  "main": "index.html",
+  "scripts": {
+    "start": "netlify dev",
+    "build": "echo 'Building for Netlify deployment...'",
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "netlify-cli": "^17.0.0"
+  },
+  "keywords": ["book-sharing", "campus", "supabase", "netlify"],
+  "author": "Student Developer",
+  "license": "MIT"
+}

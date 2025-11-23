@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创建Supabase存储桶 - 校园书享</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .warning {
+            background-color: #fff8e1;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        .info {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            background-color: #4caf50;
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 4px 2px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #console-output {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>校园书享 - 创建Supabase存储桶</h1>
+    
+    <div class="warning">
+        <strong>警告：</strong> 此操作将直接在您的Supabase项目中创建存储桶。
+    </div>
+    
+    <div class="info">
+        <strong>说明：</strong> 点击下方按钮将创建项目所需的所有存储桶。
+    </div>
+    
+    <div class="container">
+        <h2>存储桶创建</h2>
+        <button id="create-buckets">创建所有存储桶</button>
+        <button id="clear-output">清空输出</button>
+    </div>
+    
+    <div class="container">
+        <h2>控制台输出</h2>
+        <div id="console-output"></div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // 重写console方法以在页面上显示
+        const originalLog = console.log;
+        const originalError = console.error;
+        const output = document.getElementById('console-output');
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            output.textContent += args.join(' ') + '\n';
+            output.scrollTop = output.scrollHeight;
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            output.textContent += '[ERROR] ' + args.join(' ') + '\n';
+            output.scrollTop = output.scrollHeight;
+        };
+        
+        // Supabase配置
+        const SUPABASE_URL = 'https://zlkxgabwhvhmapxdroai.supabase.co';
+        const SUPABASE_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpsa3hnYWJ3aHZobWFweGRyb2FpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2Mzg3OTExMSwiZXhwIjoyMDc5NDU1MTExfQ.6hRDLdUDgwQBWnYUXCeXYpzdfRxj1Evb80f0N1PWB34';
+        
+        // 创建Supabase客户端
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        
+        // 创建存储桶函数
+        async function createBucket(name, options) {
+            try {
+                console.log(`正在创建存储桶: ${name}...`);
+                
+                const { data, error } = await supabase.storage.createBucket(name, options);
+                
+                if (error) {
+                    if (error.message.includes('already exists')) {
+                        console.log(`存储桶 ${name} 已存在，跳过创建`);
+                        return { success: true, message: 'already exists' };
+                    } else {
+                        console.error(`创建存储桶 ${name} 失败:`, error);
+                        return { success: false, error };
+                    }
+                }
+                
+                console.log(`存储桶 ${name} 创建成功`);
+                return { success: true, data };
+                
+            } catch (err) {
+                console.error(`创建存储桶 ${name} 时发生异常:`, err);
+                return { success: false, error: err };
+            }
+        }
+        
+        // 创建所有必要的存储桶
+        async function createAllBuckets() {
+            console.log('开始创建所有存储桶...\n');
+            
+            // 定义存储桶配置
+            const buckets = [
+                {
+                    name: 'book-covers',
+                    options: {
+                        public: true,
+                        allowedMimeTypes: ['image/*'],
+                        fileSizeLimit: 5242880 // 5MB
+                    }
+                },
+                {
+                    name: 'avatars',
+                    options: {
+                        public: true,
+                        allowedMimeTypes: ['image/*'],
+                        fileSizeLimit: 2097152 // 2MB
+                    }
+                },
+                {
+                    name: 'book-docs',
+                    options: {
+                        public: true,
+                        allowedMimeTypes: ['image/*', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+                        fileSizeLimit: 10485760 // 10MB
+                    }
+                }
+            ];
+            
+            // 逐个创建存储桶
+            for (const bucket of buckets) {
+                await createBucket(bucket.name, bucket.options);
+                console.log('---');
+            }
+            
+            // 获取并显示所有存储桶
+            await listAllBuckets();
+            
+            console.log('\n存储桶创建完成！');
+        }
+        
+        // 列出所有存储桶
+        async function listAllBuckets() {
+            try {
+                console.log('获取所有存储桶列表...');
+                
+                const { data, error } = await supabase.storage.listBuckets();
+                
+                if (error) {
+                    console.error('获取存储桶列表失败:', error);
+                    return;
+                }
+                
+                console.log('当前存储桶列表:');
+                if (data && data.length > 0) {
+                    data.forEach((bucket, index) => {
+                        console.log(`${index + 1}. ${bucket.name} (公开: ${bucket.public ? '是' : '否'})`);
+                    });
+                } else {
+                    console.log('未找到任何存储桶');
+                }
+                
+            } catch (err) {
+                console.error('获取存储桶列表时发生异常:', err);
+            }
+        }
+        
+        // 创建存储桶按钮事件
+        document.getElementById('create-buckets').addEventListener('click', function() {
+            output.textContent = '开始创建存储桶...\n\n';
+            createAllBuckets();
+        });
+        
+        // 清空输出按钮事件
+        document.getElementById('clear-output').addEventListener('click', function() {
+            output.textContent = '';
+        });
+        
+        // 页面加载完成提示
+        window.addEventListener('load', function() {
+            console.log('存储桶创建工具已加载，准备就绪。');
+            console.log('Supabase URL:', SUPABASE_URL);
+            console.log('请点击"创建所有存储桶"按钮开始创建存储桶。');
+        });
+    </script>
+</body>
+</html>

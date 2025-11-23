@@ -1,0 +1,18 @@
+# 前端常见忽略文件
+node_modules/  # 若用了 Vue/React，忽略依赖文件夹
+dist/  # 打包后的文件夹（若有）
+.env  # 存储 Supabase 密钥、环境变量的文件（重点！绝对不能上传）
+.env.local
+.env.development.local
+.env.production.local
+
+# 系统/编辑器文件
+.DS_Store  # Mac 系统文件
+.idea/  # IDEA 编辑器文件
+.vscode/  # VS Code 缓存文件
+*.swp  # 临时文件
+
+# 日志/缓存文件
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

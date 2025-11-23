@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase存储桶创建</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        button {
+            background-color: #4a6de5;
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 10px 2px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #3a5bd9;
+        }
+        #output {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin-top: 20px;
+        }
+        .warning {
+            background-color: #fff8e1;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Supabase存储桶创建</h1>
+    
+    <div class="warning">
+        <strong>警告：</strong> 此页面将使用您的Supabase配置直接创建存储桶。
+    </div>
+    
+    <p>点击下方按钮开始创建存储桶：</p>
+    
+    <button id="create-book-covers">创建book-covers存储桶</button>
+    <button id="create-avatars">创建avatars存储桶</button>
+    <button id="create-book-docs">创建book-docs存储桶</button>
+    <button id="create-all">创建所有存储桶</button>
+    <button id="clear">清空输出</button>
+    
+    <div id="output"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const output = document.getElementById('output');
+        
+        function log(message) {
+            output.textContent += message + '\n';
+            output.scrollTop = output.scrollHeight;
+        }
+        
+        // Supabase配置
+        const SUPABASE_URL = 'https://zlkxgabwhvhmapxdroai.supabase.co';
+        const SUPABASE_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpsa3hnYWJ3aHZobWFweGRyb2FpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2Mzg3OTExMSwiZXhwIjoyMDc5NDU1MTExfQ.6hRDLdUDgwQBWnYUXCeXYpzdfRxj1Evb80f0N1PWB34';
+        
+        // 创建Supabase客户端
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        
+        // 创建单个存储桶
+        async function createBucket(name, options) {
+            log(`正在创建存储桶: ${name}...`);
+            
+            try {
+                const { data, error } = await supabase.storage.createBucket(name, options);
+                
+                if (error) {
+                    if (error.message.includes('already exists')) {
+                        log(`存储桶 ${name} 已存在`);
+                    } else {
+                        log(`错误: ${error.message}`);
+                    }
+                } else {
+                    log(`成功创建存储桶: ${name}`);
+                }
+            } catch (err) {
+                log(`创建存储桶失败: ${err.message}`);
+            }
+        }
+        
+        // 创建书籍封面存储桶
+        async function createBookCoversBucket() {
+            await createBucket('book-covers', {
+                public: true,
+                allowedMimeTypes: ['image/*'],
+                fileSizeLimit: 5242880 // 5MB
+            });
+        }
+        
+        // 创建用户头像存储桶
+        async function createAvatarsBucket() {
+            await createBucket('avatars', {
+                public: true,
+                allowedMimeTypes: ['image/*'],
+                fileSizeLimit: 2097152 // 2MB
+            });
+        }
+        
+        // 创建书籍文档存储桶
+        async function createBookDocsBucket() {
+            await createBucket('book-docs', {
+                public: true,
+                allowedMimeTypes: ['image/*', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+                fileSizeLimit: 10485760 // 10MB
+            });
+        }
+        
+        // 创建所有存储桶
+        async function createAllBuckets() {
+            log('开始创建所有存储桶...\n');
+            
+            await createBookCoversBucket();
+            log('---');
+            
+            await createAvatarsBucket();
+            log('---');
+            
+            await createBookDocsBucket();
+            log('---');
+            
+            // 列出所有存储桶
+            listBuckets();
+        }
+        
+        // 列出所有存储桶
+        async function listBuckets() {
+            log('获取存储桶列表...');
+            
+            try {
+                const { data, error } = await supabase.storage.listBuckets();
+                
+                if (error) {
+                    log(`获取存储桶列表失败: ${error.message}`);
+                } else {
+                    log('当前存储桶列表:');
+                    data.forEach((bucket, index) => {
+                        log(`${index + 1}. ${bucket.name} (公开: ${bucket.public ? '是' : '否'})`);
+                    });
+                }
+            } catch (err) {
+                log(`获取存储桶列表失败: ${err.message}`);
+            }
+        }
+        
+        // 事件监听器
+        document.getElementById('create-book-covers').addEventListener('click', createBookCoversBucket);
+        document.getElementById('create-avatars').addEventListener('click', createAvatarsBucket);
+        document.getElementById('create-book-docs').addEventListener('click', createBookDocsBucket);
+        document.getElementById('create-all').addEventListener('click', createAllBuckets);
+        document.getElementById('clear').addEventListener('click', () => {
+            output.textContent = '';
+        });
+    </script>
+</body>
+</html>

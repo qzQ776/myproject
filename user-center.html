@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的书架 - 校园书享</title>
+    <link rel="stylesheet" href="styles-advanced.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-logo">
+                    <h2>📚 校园书享</h2>
+                </div>
+                <ul class="nav-menu">
+                    <li><a href="index.html" class="nav-link">首页</a></li>
+                    <li><a href="book-detail.html" class="nav-link">书籍详情</a></li>
+                    <li><a href="user-center.html" class="nav-link active">我的书架</a></li>
+                    <li><a href="login.html" id="login-btn" class="nav-link login-btn">登录</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main class="main">
+        <!-- 用户信息区域 -->
+        <section class="user-profile-section">
+            <div class="profile-container">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <img src="https://picsum.photos/seed/user-avatar/100/100.jpg" alt="用户头像">
+                    </div>
+                    <div class="user-details">
+                        <h2 id="user-name">访客用户</h2>
+                        <p id="user-email">请登录查看完整信息</p>
+                        <div class="user-stats">
+                            <span>分享书籍: <strong id="shared-count">0</strong></span>
+                            <span>借阅次数: <strong id="borrowed-count">0</strong></span>
+                            <span>信誉积分: <strong id="credit-score">100</strong></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="user-actions">
+                    <button id="edit-profile-btn" class="btn-secondary">编辑资料</button>
+                    <button id="logout-btn" class="btn-secondary" style="display: none;">退出登录</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 标签页 -->
+        <section class="tabs-section">
+            <div class="tabs-container">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" data-tab="my-books">我分享的书籍</button>
+                    <button class="tab-btn" data-tab="borrowed-books">我借阅的书籍</button>
+                    <button class="tab-btn" data-tab="requests">借阅申请</button>
+                    <button class="tab-btn" data-tab="favorites">我的收藏</button>
+                </div>
+
+                <!-- 我分享的书籍 -->
+                <div class="tab-content active" id="my-books">
+                    <div class="tab-header">
+                        <h3>我分享的书籍</h3>
+                        <a href="add-book.html" class="btn-primary">+ 添加新书籍</a>
+                    </div>
+                    <div class="books-grid" id="my-books-grid">
+                        <!-- 将通过JavaScript动态生成 -->
+                        <div class="empty-state">
+                            <p>还没有分享任何书籍</p>
+                            <button class="btn-primary" onclick="document.getElementById('add-new-book-btn').click()">分享第一本书</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 我借阅的书籍 -->
+                <div class="tab-content" id="borrowed-books">
+                    <div class="tab-header">
+                        <h3>我借阅的书籍</h3>
+                    </div>
+                    <div class="books-list" id="borrowed-books-list">
+                        <!-- 将通过JavaScript动态生成 -->
+                        <div class="empty-state">
+                            <p>还没有借阅任何书籍</p>
+                            <a href="index.html" class="btn-primary">去借阅书籍</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 借阅申请 -->
+                <div class="tab-content" id="requests">
+                    <div class="tab-header">
+                        <h3>借阅申请管理</h3>
+                    </div>
+                    <div class="requests-list" id="requests-list">
+                        <!-- 将通过JavaScript动态生成 -->
+                        <div class="empty-state">
+                            <p>还没有收到任何申请</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 我的收藏 -->
+                <div class="tab-content" id="favorites">
+                    <div class="tab-header">
+                        <h3>我的收藏</h3>
+                    </div>
+                    <div class="books-grid" id="favorites-grid">
+                        <!-- 将通过JavaScript动态生成 -->
+                        <div class="empty-state">
+                            <p>还没有收藏任何书籍</p>
+                            <a href="index.html" class="btn-primary">去发现好书</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3>📚 校园书享</h3>
+                <p>让闲置书籍重新焕发价值</p>
+            </div>
+            <div class="footer-section">
+                <h4>关于我们</h4>
+                <p>专注于为在校学生提供便捷的书籍共享服务</p>
+            </div>
+            <div class="footer-section">
+                <h4>联系我们</h4>
+                <p>Email: contact@campusbooks.com</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 模态框 - 编辑用户资料 -->
+    <div id="edit-profile-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>编辑个人资料</h2>
+            <form id="edit-profile-form">
+                <div class="form-group">
+                    <label for="profile-name">姓名 *</label>
+                    <input type="text" id="profile-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="profile-email">邮箱</label>
+                    <input type="email" id="profile-email">
+                </div>
+                <div class="form-group">
+                    <label for="profile-phone">手机号</label>
+                    <input type="tel" id="profile-phone">
+                </div>
+                <div class="form-group">
+                    <label for="profile-campus">校区</label>
+                    <input type="text" id="profile-campus" placeholder="如：主校区、东校区等">
+                </div>
+                <div class="form-group">
+                    <label for="profile-major">专业</label>
+                    <input type="text" id="profile-major">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">保存</button>
+                    <button type="button" class="btn-secondary" id="cancel-edit-profile">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/user-center.js"></script>
+</body>
+</html>

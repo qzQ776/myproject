@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase数据库设置</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        button {
+            background-color: #4a6de5;
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 10px 2px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #3a5bd9;
+        }
+        #output {
+            background-color: #f5f5f5;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            margin-top: 20px;
+        }
+        .warning {
+            background-color: #fff8e1;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        .info {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 10px;
+            margin-bottom: 20px;
+        }
+        textarea {
+            width: 100%;
+            height: 300px;
+            font-family: monospace;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+        .tab-container {
+            margin-bottom: 20px;
+        }
+        .tab-button {
+            background: #e1e4e8;
+            border: none;
+            padding: 8px 16px;
+            margin-right: 5px;
+            cursor: pointer;
+            border-radius: 4px 4px 0 0;
+        }
+        .tab-button.active {
+            background: #4a6de5;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 0 4px 4px 4px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>Supabase数据库设置</h1>
+    
+    <div class="warning">
+        <strong>警告：</strong> 此页面将使用您的Supabase配置直接创建数据库表和策略。
+    </div>
+    
+    <div class="info">
+        <strong>说明：</strong> 使用下方标签页查看和执行不同的数据库设置。
+    </div>
+    
+    <div class="tab-container">
+        <button class="tab-button active" data-tab="users">用户表</button>
+        <button class="tab-button" data-tab="books">书籍表</button>
+        <button class="tab-button" data-tab="requests">借阅申请表</button>
+        <button class="tab-button" data-tab="records">借阅记录表</button>
+        <button class="tab-button" data-tab="favorites">收藏表</button>
+        <button class="tab-button" data-tab="notifications">通知表</button>
+        <button class="tab-button" data-tab="all">全部表</button>
+    </div>
+    
+    <div id="users-tab" class="tab-content active">
+        <h3>用户表 (users)</h3>
+        <textarea readonly>-- 用户表
+CREATE TABLE IF NOT EXISTS public.users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(20),
+    campus VARCHAR(50),
+    major VARCHAR(100),
+    avatar_url TEXT,
+    credit_score INTEGER DEFAULT 100,
+    shared_count INTEGER DEFAULT 0,
+    borrowed_count INTEGER DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 启用RLS (行级安全)
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+
+-- 创建策略：用户只能查看自己的信息
+DROP POLICY IF EXISTS "Users can view own profile" ON public.users;
+CREATE POLICY "Users can view own profile" ON public.users
+    FOR SELECT USING (auth.uid() = id);
+
+-- 创建策略：用户可以更新自己的信息
+DROP POLICY IF EXISTS "Users can update own profile" ON public.users;
+CREATE POLICY "Users can update own profile" ON public.users
+    FOR UPDATE USING (auth.uid() = id);
+
+-- 创建策略：用户可以插入自己的信息
+DROP POLICY IF EXISTS "Users can insert own profile" ON public.users;
+CREATE POLICY "Users can insert own profile" ON public.users
+    FOR INSERT WITH CHECK (auth.uid() = id);
+
+-- 创建更新时间戳的触发器
+CREATE OR REPLACE FUNCTION public.handle_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS handle_users_updated_at ON public.users;
+CREATE TRIGGER handle_users_updated_at
+    BEFORE UPDATE ON public.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();</textarea>
+        <button onclick="executeSQL('users-tab')">执行SQL</button>
+    </div>
+    
+    <div id="books-tab" class="tab-content">
+        <h3>书籍表 (books)</h3>
+        <textarea readonly>-- 书籍表
+CREATE TABLE IF NOT EXISTS public.books (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    isbn VARCHAR(20),
+    category VARCHAR(50) NOT NULL,
+    description TEXT,
+    cover_url TEXT,
+    condition VARCHAR(20) NOT NULL,
+    publish_year INTEGER,
+    features TEXT,
+    contact_info VARCHAR(255) NOT NULL,
+    location VARCHAR(255) NOT NULL,
+    available_time VARCHAR(100),
+    borrow_type VARCHAR(20) DEFAULT 'free',
+    deposit_amount DECIMAL(10, 2),
+    rent_fee DECIMAL(10, 2),
+    status VARCHAR(20) DEFAULT 'available',
+    owner_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 启用RLS (行级安全)
+ALTER TABLE public.books ENABLE ROW LEVEL SECURITY;
+
+-- 创建策略：所有用户可以查看所有书籍
+DROP POLICY IF EXISTS "Books are viewable by everyone" ON public.books;
+CREATE POLICY "Books are viewable by everyone" ON public.books
+    FOR SELECT USING (true);
+
+-- 创建策略：用户可以插入自己的书籍
+DROP POLICY IF EXISTS "Users can insert own books" ON public.books;
+CREATE POLICY "Users can insert own books" ON public.books
+    FOR INSERT WITH CHECK (auth.uid() = owner_id);
+
+-- 创建策略：用户可以更新自己的书籍
+DROP POLICY IF EXISTS "Users can update own books" ON public.books;
+CREATE POLICY "Users can update own books" ON public.books
+    FOR UPDATE USING (auth.uid() = owner_id);
+
+-- 创建策略：用户可以删除自己的书籍
+DROP POLICY IF EXISTS "Users can delete own books" ON public.books;
+CREATE POLICY "Users can delete own books" ON public.books
+    FOR DELETE USING (auth.uid() = owner_id);
+
+-- 创建更新时间戳的触发器
+DROP TRIGGER IF EXISTS handle_books_updated_at ON public.books;
+CREATE TRIGGER handle_books_updated_at
+    BEFORE UPDATE ON public.books
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();</textarea>
+        <button onclick="executeSQL('books-tab')">执行SQL</button>
+    </div>
+    
+    <div id="requests-tab" class="tab-content">
+        <h3>借阅申请表 (borrow_requests)</h3>
+        <textarea readonly>-- 借阅申请表
+CREATE TABLE IF NOT EXISTS public.borrow_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    book_id UUID NOT NULL REFERENCES public.books(id) ON DELETE CASCADE,
+    borrower_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    borrower_name VARCHAR(100) NOT NULL,
+    borrower_contact VARCHAR(100) NOT NULL,
+    duration VARCHAR(20) NOT NULL,
+    message TEXT,
+    status VARCHAR(20) DEFAULT 'pending',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 启用RLS (行级安全)
+ALTER TABLE public.borrow_requests ENABLE ROW LEVEL SECURITY;
+
+-- 创建策略：书籍所有者可以查看自己书籍的申请
+DROP POLICY IF EXISTS "Book owners can view requests for their books" ON public.borrow_requests;
+CREATE POLICY "Book owners can view requests for their books" ON public.borrow_requests
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.books 
+            WHERE public.books.id = book_id 
+            AND public.books.owner_id = auth.uid()
+        )
+    );
+
+-- 创建策略：申请人可以查看自己的申请
+DROP POLICY IF EXISTS "Borrowers can view own requests" ON public.borrow_requests;
+CREATE POLICY "Borrowers can view own requests" ON public.borrow_requests
+    FOR SELECT USING (borrower_id = auth.uid());
+
+-- 创建策略：用户可以创建借阅申请
+DROP POLICY IF EXISTS "Users can create borrow requests" ON public.borrow_requests;
+CREATE POLICY "Users can create borrow requests" ON public.borrow_requests
+    FOR INSERT WITH CHECK (borrower_id = auth.uid());
+
+-- 创建策略：书籍所有者可以更新申请状态
+DROP POLICY IF EXISTS "Book owners can update request status" ON public.borrow_requests;
+CREATE POLICY "Book owners can update request status" ON public.borrow_requests
+    FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.books 
+            WHERE public.books.id = book_id 
+            AND public.books.owner_id = auth.uid()
+        )
+    );
+
+-- 创建策略：申请人可以取消自己的申请
+DROP POLICY IF EXISTS "Borrowers can cancel own requests" ON public.borrow_requests;
+CREATE POLICY "Borrowers can cancel own requests" ON public.borrow_requests
+    FOR UPDATE USING (borrower_id = auth.uid() AND status = 'pending');
+
+-- 创建更新时间戳的触发器
+DROP TRIGGER IF EXISTS handle_borrow_requests_updated_at ON public.borrow_requests;
+CREATE TRIGGER handle_borrow_requests_updated_at
+    BEFORE UPDATE ON public.borrow_requests
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();</textarea>
+        <button onclick="executeSQL('requests-tab')">执行SQL</button>
+    </div>
+    
+    <div id="records-tab" class="tab-content">
+        <h3>借阅记录表 (borrow_records)</h3>
+        <textarea readonly>-- 借阅记录表
+CREATE TABLE IF NOT EXISTS public.borrow_records (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    book_id UUID NOT NULL REFERENCES public.books(id) ON DELETE CASCADE,
+    owner_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    borrower_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    borrow_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    return_date DATE,
+    expected_return_date DATE NOT NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 启用RLS (行级安全)
+ALTER TABLE public.borrow_records ENABLE ROW LEVEL SECURITY;
+
+-- 创建策略：相关用户可以查看借阅记录
+DROP POLICY IF EXISTS "Users can view related borrow records" ON public.borrow_records;
+CREATE POLICY "Users can view related borrow records" ON public.borrow_records
+    FOR SELECT USING (owner_id = auth.uid() OR borrower_id = auth.uid());
+
+-- 创建策略：系统可以创建借阅记录（当申请被批准时）
+DROP POLICY IF EXISTS "System can create borrow records" ON public.borrow_records;
+CREATE POLICY "System can create borrow records" ON public.borrow_records
+    FOR INSERT WITH CHECK (true);
+
+-- 创建策略：相关用户可以更新借阅记录（归还书籍）
+DROP POLICY IF EXISTS "Users can update related borrow records" ON public.borrow_records;
+CREATE POLICY "Users can update related borrow records" ON public.borrow_records
+    FOR UPDATE USING (owner_id = auth.uid() OR borrower_id = auth.uid());
+
+-- 创建更新时间戳的触发器
+DROP TRIGGER IF EXISTS handle_borrow_records_updated_at ON public.borrow_records;
+CREATE TRIGGER handle_borrow_records_updated_at
+    BEFORE UPDATE ON public.borrow_records
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();</textarea>
+        <button onclick="executeSQL('records-tab')">执行SQL</button>
+    </div>
+    
+    <div id="favorites-tab" class="tab-content">
+        <h3>用户收藏表 (favorites)</h3>
+        <textarea readonly>-- 用户收藏表
+CREATE TABLE IF NOT EXISTS public.favorites (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    book_id UUID NOT NULL REFERENCES public.books(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 创建唯一约束，确保用户不能重复收藏同一本书
+ALTER TABLE public.favorites ADD CONSTRAINT unique_user_book_favorite UNIQUE (user_id, book_id);
+
+-- 启用RLS (行级安全)
+ALTER TABLE public.favorites ENABLE ROW LEVEL SECURITY;
+
+-- 创建策略：用户可以查看自己的收藏
+DROP POLICY IF EXISTS "Users can view own favorites" ON public.favorites;
+CREATE POLICY "Users can view own favorites" ON public.favorites
+    FOR SELECT USING (user_id = auth.uid());
+
+-- 创建策略：用户可以添加收藏
+DROP POLICY IF EXISTS "Users can add favorites" ON public.favorites;
+CREATE POLICY "Users can add favorites" ON public.favorites
+    FOR INSERT WITH CHECK (user_id = auth.uid());
+
+-- 创建策略：用户可以删除自己的收藏
+DROP POLICY IF EXISTS "Users can delete own favorites" ON public.favorites;
+CREATE POLICY "Users can delete own favorites" ON public.favorites
+    FOR DELETE USING (user_id = auth.uid());</textarea>
+        <button onclick="executeSQL('favorites-tab')">执行SQL</button>
+    </div>
+    
+    <div id="notifications-tab" class="tab-content">
+        <h3>用户通知表 (notifications)</h3>
+        <textarea readonly>-- 用户通知表
+CREATE TABLE IF NOT EXISTS public.notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    related_id UUID, -- 相关记录ID，如书籍ID、借阅请求ID等
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 启用RLS (行级安全)
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+
+-- 创建策略：用户可以查看自己的通知
+DROP POLICY IF EXISTS "Users can view own notifications" ON public.notifications;
+CREATE POLICY "Users can view own notifications" ON public.notifications
+    FOR SELECT USING (user_id = auth.uid());
+
+-- 创建策略：用户可以更新自己的通知状态
+DROP POLICY IF EXISTS "Users can update own notifications" ON public.notifications;
+CREATE POLICY "Users can update own notifications" ON public.notifications
+    FOR UPDATE USING (user_id = auth.uid());
+
+-- 创建策略：系统可以创建通知
+DROP POLICY IF EXISTS "System can create notifications" ON public.notifications;
+CREATE POLICY "System can create notifications" ON public.notifications
+    FOR INSERT WITH CHECK (true);</textarea>
+        <button onclick="executeSQL('notifications-tab')">执行SQL</button>
+    </div>
+    
+    <div id="all-tab" class="tab-content">
+        <h3>全部表一次性创建</h3>
+        <textarea readonly>-- 全部表一次性创建
+-- 用户表
+CREATE TABLE IF NOT EXISTS public.users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(20),
+    campus VARCHAR(50),
+    major VARCHAR(100),
+    avatar_url TEXT,
+    credit_score INTEGER DEFAULT 100,
+    shared_count INTEGER DEFAULT 0,
+    borrowed_count INTEGER DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 书籍表
+CREATE TABLE IF NOT EXISTS public.books (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    title VARCHAR(255) NOT NULL,
+    author VARCHAR(255) NOT NULL,
+    isbn VARCHAR(20),
+    category VARCHAR(50) NOT NULL,
+    description TEXT,
+    cover_url TEXT,
+    condition VARCHAR(20) NOT NULL,
+    publish_year INTEGER,
+    features TEXT,
+    contact_info VARCHAR(255) NOT NULL,
+    location VARCHAR(255) NOT NULL,
+    available_time VARCHAR(100),
+    borrow_type VARCHAR(20) DEFAULT 'free',
+    deposit_amount DECIMAL(10, 2),
+    rent_fee DECIMAL(10, 2),
+    status VARCHAR(20) DEFAULT 'available',
+    owner_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 借阅申请表
+CREATE TABLE IF NOT EXISTS public.borrow_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    book_id UUID NOT NULL REFERENCES public.books(id) ON DELETE CASCADE,
+    borrower_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    borrower_name VARCHAR(100) NOT NULL,
+    borrower_contact VARCHAR(100) NOT NULL,
+    duration VARCHAR(20) NOT NULL,
+    message TEXT,
+    status VARCHAR(20) DEFAULT 'pending',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 借阅记录表
+CREATE TABLE IF NOT EXISTS public.borrow_records (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    book_id UUID NOT NULL REFERENCES public.books(id) ON DELETE CASCADE,
+    owner_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    borrower_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    borrow_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    return_date DATE,
+    expected_return_date DATE NOT NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    notes TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 用户收藏表
+CREATE TABLE IF NOT EXISTS public.favorites (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    book_id UUID NOT NULL REFERENCES public.books(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 用户通知表
+CREATE TABLE IF NOT EXISTS public.notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    related_id UUID, -- 相关记录ID，如书籍ID、借阅请求ID等
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- 创建更新时间戳的触发器函数
+CREATE OR REPLACE FUNCTION public.handle_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 为所有表创建触发器
+DROP TRIGGER IF EXISTS handle_users_updated_at ON public.users;
+CREATE TRIGGER handle_users_updated_at
+    BEFORE UPDATE ON public.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+DROP TRIGGER IF EXISTS handle_books_updated_at ON public.books;
+CREATE TRIGGER handle_books_updated_at
+    BEFORE UPDATE ON public.books
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+DROP TRIGGER IF EXISTS handle_borrow_requests_updated_at ON public.borrow_requests;
+CREATE TRIGGER handle_borrow_requests_updated_at
+    BEFORE UPDATE ON public.borrow_requests
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+DROP TRIGGER IF EXISTS handle_borrow_records_updated_at ON public.borrow_records;
+CREATE TRIGGER handle_borrow_records_updated_at
+    BEFORE UPDATE ON public.borrow_records
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+-- 启用RLS (行级安全)
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.books ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.borrow_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.borrow_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.favorites ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+
+-- 用户表策略
+DROP POLICY IF EXISTS "Users can view own profile" ON public.users;
+CREATE POLICY "Users can view own profile" ON public.users
+    FOR SELECT USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can update own profile" ON public.users;
+CREATE POLICY "Users can update own profile" ON public.users
+    FOR UPDATE USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "Users can insert own profile" ON public.users;
+CREATE POLICY "Users can insert own profile" ON public.users
+    FOR INSERT WITH CHECK (auth.uid() = id);
+
+-- 书籍表策略
+DROP POLICY IF EXISTS "Books are viewable by everyone" ON public.books;
+CREATE POLICY "Books are viewable by everyone" ON public.books
+    FOR SELECT USING (true);
+
+DROP POLICY IF EXISTS "Users can insert own books" ON public.books;
+CREATE POLICY "Users can insert own books" ON public.books
+    FOR INSERT WITH CHECK (auth.uid() = owner_id);
+
+DROP POLICY IF EXISTS "Users can update own books" ON public.books;
+CREATE POLICY "Users can update own books" ON public.books
+    FOR UPDATE USING (auth.uid() = owner_id);
+
+DROP POLICY IF EXISTS "Users can delete own books" ON public.books;
+CREATE POLICY "Users can delete own books" ON public.books
+    FOR DELETE USING (auth.uid() = owner_id);
+
+-- 借阅申请表策略
+DROP POLICY IF EXISTS "Book owners can view requests for their books" ON public.borrow_requests;
+CREATE POLICY "Book owners can view requests for their books" ON public.borrow_requests
+    FOR SELECT USING (
+        EXISTS (
+            SELECT 1 FROM public.books 
+            WHERE public.books.id = book_id 
+            AND public.books.owner_id = auth.uid()
+        )
+    );
+
+DROP POLICY IF EXISTS "Borrowers can view own requests" ON public.borrow_requests;
+CREATE POLICY "Borrowers can view own requests" ON public.borrow_requests
+    FOR SELECT USING (borrower_id = auth.uid());
+
+DROP POLICY IF EXISTS "Users can create borrow requests" ON public.borrow_requests;
+CREATE POLICY "Users can create borrow requests" ON public.borrow_requests
+    FOR INSERT WITH CHECK (borrower_id = auth.uid());
+
+DROP POLICY IF EXISTS "Book owners can update request status" ON public.borrow_requests;
+CREATE POLICY "Book owners can update request status" ON public.borrow_requests
+    FOR UPDATE USING (
+        EXISTS (
+            SELECT 1 FROM public.books 
+            WHERE public.books.id = book_id 
+            AND public.books.owner_id = auth.uid()
+        )
+    );
+
+DROP POLICY IF EXISTS "Borrowers can cancel own requests" ON public.borrow_requests;
+CREATE POLICY "Borrowers can cancel own requests" ON public.borrow_requests
+    FOR UPDATE USING (borrower_id = auth.uid() AND status = 'pending');
+
+-- 借阅记录表策略
+DROP POLICY IF EXISTS "Users can view related borrow records" ON public.borrow_records;
+CREATE POLICY "Users can view related borrow records" ON public.borrow_records
+    FOR SELECT USING (owner_id = auth.uid() OR borrower_id = auth.uid());
+
+DROP POLICY IF EXISTS "System can create borrow records" ON public.borrow_records;
+CREATE POLICY "System can create borrow records" ON public.borrow_records
+    FOR INSERT WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Users can update related borrow records" ON public.borrow_records;
+CREATE POLICY "Users can update related borrow records" ON public.borrow_records
+    FOR UPDATE USING (owner_id = auth.uid() OR borrower_id = auth.uid());
+
+-- 收藏表策略
+ALTER TABLE public.favorites ADD CONSTRAINT IF NOT EXISTS unique_user_book_favorite UNIQUE (user_id, book_id);
+
+DROP POLICY IF EXISTS "Users can view own favorites" ON public.favorites;
+CREATE POLICY "Users can view own favorites" ON public.favorites
+    FOR SELECT USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Users can add favorites" ON public.favorites;
+CREATE POLICY "Users can add favorites" ON public.favorites
+    FOR INSERT WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Users can delete own favorites" ON public.favorites;
+CREATE POLICY "Users can delete own favorites" ON public.favorites
+    FOR DELETE USING (user_id = auth.uid());
+
+-- 通知表策略
+DROP POLICY IF EXISTS "Users can view own notifications" ON public.notifications;
+CREATE POLICY "Users can view own notifications" ON public.notifications
+    FOR SELECT USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Users can update own notifications" ON public.notifications;
+CREATE POLICY "Users can update own notifications" ON public.notifications
+    FOR UPDATE USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "System can create notifications" ON public.notifications;
+CREATE POLICY "System can create notifications" ON public.notifications
+    FOR INSERT WITH CHECK (true);</textarea>
+        <button onclick="executeSQL('all-tab')">执行SQL</button>
+    </div>
+    
+    <button id="clear-output">清空输出</button>
+    
+    <div id="output"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const output = document.getElementById('output');
+        
+        function log(message) {
+            output.textContent += message + '\n';
+            output.scrollTop = output.scrollHeight;
+        }
+        
+        // Supabase配置
+        const SUPABASE_URL = 'https://zlkxgabwhvhmapxdroai.supabase.co';
+        const SUPABASE_SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpsa3hnYWJ3aHZobWFweGRyb2FpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2Mzg3OTExMSwiZXhwIjoyMDc5NDU1MTExfQ.6hRDLdUDgwQBWnYUXCeXYpzdfRxj1Evb80f0N1PWB34';
+        
+        // 创建Supabase客户端
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        
+        // 执行SQL
+        async function executeSQL(tabId) {
+            const textarea = document.querySelector(`#${tabId} textarea`);
+            const sql = textarea.value;
+            
+            log(`开始执行SQL...`);
+            
+            try {
+                // 使用Supabase的RPC功能执行SQL
+                const { data, error } = await supabase.rpc('exec_sql', { 
+                    sql: sql 
+                });
+                
+                if (error) {
+                    log(`错误: ${error.message}`);
+                    log(`提示: 您可能需要在Supabase控制台的SQL编辑器中手动执行此SQL`);
+                } else {
+                    log(`成功执行SQL`);
+                }
+            } catch (err) {
+                log(`执行失败: ${err.message}`);
+                log(`提示: 您可能需要在Supabase控制台的SQL编辑器中手动执行此SQL`);
+            }
+        }
+        
+        // 标签页切换
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                // 移除所有active类
+                document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                
+                // 添加active类到当前标签
+                button.classList.add('active');
+                document.getElementById(`${button.dataset.tab}-tab`).classList.add('active');
+            });
+        });
+        
+        // 清空输出
+        document.getElementById('clear-output').addEventListener('click', () => {
+            output.textContent = '';
+        });
+        
+        // 页面加载完成
+        window.addEventListener('load', () => {
+            log('数据库设置工具已加载');
+            log('提示: 您可以使用上方标签页查看不同表的SQL');
+            log('注意: Supabase可能不支持直接通过RPC执行SQL，您可能需要在控制台的SQL编辑器中手动执行');
+        });
+    </script>
+</body>
+</html>
